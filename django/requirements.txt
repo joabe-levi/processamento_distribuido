@@ -1,0 +1,38 @@
+# =========================
+# Core Django
+# =========================
+Django>=4.2,<5.0
+
+# =========================
+# Environment / Config
+# =========================
+python-decouple
+
+# =========================
+# Database
+# =========================
+psycopg2-binary
+
+# =========================
+# HTTP client (Django -> Flask)
+# =========================
+requests
+
+# =========================
+# Redis (progresso)
+# =========================
+redis
+
+# =========================
+# Utilities (opcional, recomendado)
+# =========================
+python-dateutil
+redis
+
+# =========================
+# LLM and Generative AI
+# =========================
+langchain
+langchain-core
+langchain-google-genai
+google-generativeai
