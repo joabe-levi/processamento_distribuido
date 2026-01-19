@@ -1,0 +1,173 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard de Importações</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+
+<div class="max-w-7xl mx-auto py-10 px-6 space-y-10">
+
+    <!-- Header -->
+    <header>
+        <h1 class="text-3xl font-bold flex items-center gap-2">
+            <i class="bi bi-bar-chart-fill text-indigo-400"></i>
+            Importações Bancárias
+        </h1>
+        <p class="text-slate-400 mt-2">
+            Processamento distribuído com Kafka Streaming
+        </p>
+    </header>
+
+    <!-- Metrics -->
+    <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-slate-800 rounded-lg p-4">
+            <p class="text-slate-400 text-sm">Importações</p>
+            <p id="metric-imports" class="text-2xl font-bold">0</p>
+        </div>
+
+        <div class="bg-slate-800 rounded-lg p-4">
+            <p class="text-slate-400 text-sm">Registros</p>
+            <p id="metric-rows" class="text-2xl font-bold">0</p>
+        </div>
+
+        <div class="bg-slate-800 rounded-lg p-4">
+            <p class="text-slate-400 text-sm">Concluídas</p>
+            <p id="metric-done" class="text-2xl font-bold text-green-400">0</p>
+        </div>
+
+        <div class="bg-slate-800 rounded-lg p-4">
+            <p class="text-slate-400 text-sm">Em andamento</p>
+            <p id="metric-running" class="text-2xl font-bold text-indigo-400">0</p>
+        </div>
+    </section>
+
+    <!-- Action -->
+    <section>
+        <button
+            id="startImportBtn"
+            class="bg-indigo-600 hover:bg-indigo-500 transition px-6 py-3 rounded-lg font-semibold flex items-center gap-2">
+            <i class="bi bi-cloud-upload"></i>
+            Nova Importação
+        </button>
+    </section>
+
+    <!-- Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <div class="bg-slate-800 rounded-xl p-6 shadow-lg">
+            <h2 class="text-lg font-semibold mb-4">
+                Distribuição por Educação
+            </h2>
+            <canvas id="educationChart" height="140"></canvas>
+        </div>
+
+        <div class="bg-slate-800 rounded-xl p-6 shadow-lg">
+            <h2 class="text-lg font-semibold mb-4">
+                Conversão por Faixa Etária
+            </h2>
+            <canvas id="ageBucketChart" height="140"></canvas>
+        </div>
+
+    </section>
+
+    <!-- 🔥 AI INSIGHT -->
+    <section class="bg-slate-800 rounded-xl p-6 shadow-lg space-y-4">
+        <div class="flex justify-between items-center">
+            <h2 class="text-xl font-semibold flex items-center gap-2">
+                <i class="bi bi-cpu text-indigo-400"></i>
+                Insight Inteligente
+            </h2>
+
+            <button
+                id="generateInsightBtn"
+                class="bg-indigo-600 hover:bg-indigo-500 transition px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2">
+                <i class="bi bi-lightning-charge"></i>
+                Gerar Insight
+            </button>
+        </div>
+
+        <div
+            id="insightContainer"
+            class="text-slate-300 text-sm whitespace-pre-wrap">
+            <p class="italic text-slate-400">
+                Clique em “Gerar Insight” para analisar os dados atuais.
+            </p>
+        </div>
+    </section>
+
+    <!-- Import List -->
+    <section class="bg-slate-800 rounded-xl p-6 shadow-lg">
+        <h2 class="text-xl font-semibold mb-4">
+            Importações Recentes
+        </h2>
+
+        <div id="importsContainer" class="space-y-4">
+            <!-- cards dinâmicos -->
+        </div>
+    </section>
+
+    <!-- Table -->
+    <section class="bg-slate-800 rounded-xl p-6 shadow-lg">
+        <h2 class="text-xl font-semibold mb-4 flex items-center gap-2">
+            <i class="bi bi-table text-indigo-400"></i>
+            Dados Importados
+        </h2>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="text-slate-400 border-b border-slate-700">
+                    <tr>
+                        <th class="text-left py-2">Idade</th>
+                        <th class="text-left">Profissão</th>
+                        <th class="text-left">Educação</th>
+                        <th class="text-center">Resultado</th>
+                    </tr>
+                </thead>
+
+                <tbody id="dataTable" class="divide-y divide-slate-700">
+                    <!-- linhas dinâmicas -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="flex justify-between items-center mt-4">
+            <button
+                id="prevPage"
+                class="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded disabled:opacity-50">
+                ← Anterior
+            </button>
+
+            <span id="pageInfo" class="text-slate-400 text-sm"></span>
+
+            <button
+                id="nextPage"
+                class="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded disabled:opacity-50">
+                Próxima →
+            </button>
+        </div>
+    </section>
+
+</div>
+
+<!-- Dashboard JS -->
+<script src="{% static 'imports/dashboard.js' %}" defer></script>
+
+</body>
+</html>
