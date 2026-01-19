@@ -1,0 +1,122 @@
+version: "3.9"
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_SYNC_LIMIT: 2
+      KAFKA_HEAP_OPTS: "-Xms256M -Xmx256M"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      KAFKA_HEAP_OPTS: "-Xms512M -Xmx512M"
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: kafka-init
+    depends_on:
+      - kafka
+    command:
+      - sh
+      - -c
+      - |
+        sleep 15
+        kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic import.commands --partitions 1 --replication-factor 1
+        kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic import.data --partitions 1 --replication-factor 1
+    restart: "no"
+
+  redis:
+    image: redis:7.2
+    container_name: redis
+    ports:
+      - "6379:6379"
+  
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:  
+      - "5434:5432"
+    volumes:
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  flask:
+    build:
+      context: ..
+      dockerfile: flask/Dockerfile
+    container_name: flask
+    env_file:
+      - ../flask/.env
+    ports:
+      - "5000:5000"
+    depends_on:
+      - kafka
+      - redis
+      - postgres
+  
+  django:
+    build:
+      context: ..
+      dockerfile: django/Dockerfile
+    container_name: django
+    env_file:
+      - ../django/config/.env.docker
+    environment:
+      DJANGO_ENV: docker
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    restart: always
+
+  command-consumer:
+    build:
+      context: ..
+      dockerfile: flask/Dockerfile
+    container_name: command-consumer
+    env_file:
+      - ../flask/.env
+    command: sh -c "sleep 20 && python -m banking_importer.consumers.command_consumer"
+    depends_on:
+      - kafka
+      - redis
+    restart: always
+
+  data-consumer:
+    build:
+      context: ..
+      dockerfile: flask/Dockerfile
+    container_name: data-consumer
+    env_file:
+      - ../flask/.env
+    command: python -m banking_importer.consumers.data_consumer
+    depends_on:
+      - kafka
+      - redis
+      - postgres
+    restart: always
